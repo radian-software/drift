@@ -8,6 +8,7 @@ int main(int argc, char* args[])
 {
   SDL_Window* window = NULL;
   SDL_Surface* screenSurface = NULL;
+
   if (SDL_Init(SDL_INIT_VIDEO) < 0)
   {
     printf("SDL could not be initialized: %s\n", SDL_GetError());

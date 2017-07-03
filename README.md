@@ -65,3 +65,13 @@ First, you will need to build SDL:
 Then you can build and run the project:
 
     $ make
+
+## Editor support
+
+To generate a `.clang_complete` file for use with [Irony] or
+[ClangComplete], run:
+
+    $ make cdb
+
+[clangcomplete]: https://github.com/Rip-Rip/clang_complete
+[irony]: https://github.com/Sarcasm/irony-mode

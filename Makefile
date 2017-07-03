@@ -8,6 +8,10 @@ out/main: src/main.cpp out
 out:
 	mkdir -p out
 
+.PHONY: cdb
+cdb:
+	local/bin/sdl2-config --cflags --libs | tr " " "\n" > .clang_complete
+
 .PHONY: sdl
 sdl:
 	scripts/build-sdl.zsh
