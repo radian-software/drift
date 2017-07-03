@@ -9,7 +9,7 @@ void close();
 
 SDL_Window *gWindow = NULL;
 SDL_Surface *gScreenSurface = NULL;
-SDL_Surface *gHelloWorld = NULL;
+SDL_Surface *gBackgroundImage = NULL;
 
 bool init() {
   if (SDL_Init(SDL_INIT_VIDEO) < 0) {
@@ -29,9 +29,9 @@ bool init() {
 }
 
 bool loadMedia() {
-  gHelloWorld = SDL_LoadBMP("resources/hello_world.bmp");
+  gBackgroundImage = SDL_LoadBMP("resources/quit.bmp");
 
-  if (gHelloWorld == NULL) {
+  if (gBackgroundImage == NULL) {
     printf("Unable to load image: %s\n", SDL_GetError());
     return false;
   }
@@ -40,8 +40,8 @@ bool loadMedia() {
 }
 
 void close() {
-  SDL_FreeSurface(gHelloWorld);
-  gHelloWorld = NULL;
+  SDL_FreeSurface(gBackgroundImage);
+  gBackgroundImage = NULL;
 
   SDL_DestroyWindow(gWindow);
   gWindow = NULL;
@@ -57,9 +57,21 @@ int main(int argc, char* args[]) {
     returnCode = 1;
   }
   else {
-    SDL_BlitSurface(gHelloWorld, NULL, gScreenSurface, NULL);
-    SDL_UpdateWindowSurface(gWindow);
-    SDL_Delay(2000);
+
+    bool quit = false;
+    while (!quit) {
+      SDL_Event e;
+      while (SDL_PollEvent(&e) != 0) {
+        if (e.type == SDL_QUIT) {
+          quit = true;
+          break;
+        }
+      }
+      if (quit) break;
+      SDL_BlitSurface(gBackgroundImage, NULL, gScreenSurface, NULL);
+      SDL_UpdateWindowSurface(gWindow);
+    }
+
     returnCode = 0;
   }
 
