@@ -6,6 +6,7 @@
 * [git-remote-hg](https://github.com/felipec/git-remote-hg) (to obtain
   the project dependencies)
 * [Make](https://www.gnu.org/software/make/) (to build the project)
+* [Zsh](http://www.zsh.org/) (to run the build scripts)
 
 ### Installation on macOS
 
@@ -17,9 +18,19 @@ Install Homebrew:
 
     $ /usr/bin/ruby -e "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install)"
 
+Install an up-to-date version of Git:
+
+    $ brew install git
+    $ rehash
+
 Install git-remote-hg:
 
     $ brew install git-remote-hg
+
+Install an up-to-date version of Zsh:
+
+    $ brew install zsh
+    $ rehash
 
 ## Repository
 
