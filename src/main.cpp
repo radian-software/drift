@@ -5,7 +5,8 @@
 ////////////////////////////////////////////////////////////////////////////////
 //// Enums
 
-enum KeyPressSurfaces {
+enum KeyPressSurfaces
+{
   KEY_PRESS_SURFACE_DEFAULT,
   KEY_PRESS_SURFACE_UP,
   KEY_PRESS_SURFACE_DOWN,
@@ -31,15 +32,18 @@ SDL_Surface *gCurrentSurface = NULL;
 ////////////////////////////////////////////////////////////////////////////////
 //// Function declarations
 
-bool init() {
-  if (SDL_Init(SDL_INIT_VIDEO) < 0) {
+bool init()
+{
+  if (SDL_Init(SDL_INIT_VIDEO) < 0)
+  {
     printf("SDL could not be initialized: %s\n", SDL_GetError());
     return false;
   }
 
   gWindow = SDL_CreateWindow("SDL Tutorial", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, SCREEN_WIDTH, SCREEN_HEIGHT, SDL_WINDOW_SHOWN);
 
-  if (gWindow == NULL) {
+  if (gWindow == NULL)
+  {
     printf("Window could not be created: %s\n", SDL_GetError());
     return false;
   }
@@ -48,10 +52,32 @@ bool init() {
   return true;
 }
 
-bool loadMedia() {
-  for (int surface = 0; surface < KEY_PRESS_SURFACE_COUNT; surface++) {
+SDL_Surface *loadSurface(std::string path)
+{
+  SDL_Surface *rawSurface = SDL_LoadBMP(path.c_str());
+  if (rawSurface == NULL)
+  {
+    printf("Unable to load image %s: %s\n", path.c_str(), SDL_GetError());
+    return NULL;
+  }
+
+  SDL_Surface *optimizedSurface = SDL_ConvertSurface(rawSurface, gScreenSurface->format, 0);
+  if (optimizedSurface == NULL)
+  {
+    printf("Unable to optimize image %s: %s\n", path.c_str(), SDL_GetError());
+    return NULL;
+  }
+
+  return optimizedSurface;
+}
+
+bool loadMedia()
+{
+  for (int surface = 0; surface < KEY_PRESS_SURFACE_COUNT; surface++)
+  {
     std::string path;
-    switch (surface) {
+    switch (surface)
+    {
     case KEY_PRESS_SURFACE_DEFAULT:
       path = "resources/press.bmp";
       break;
@@ -71,17 +97,19 @@ bool loadMedia() {
       printf("Internal error: unexpected KeyPressSurfaces value\n");
       return false;
     }
-    gKeyPressSurfaces[surface] = SDL_LoadBMP(path.c_str());
-    if (gKeyPressSurfaces[surface] == NULL) {
-      printf("Could not load image %s\n", path.c_str());
+    gKeyPressSurfaces[surface] = loadSurface(path);
+    if (gKeyPressSurfaces[surface] == NULL)
+    {
       return false;
     }
   }
   return true;
 }
 
-void close() {
-  for (int surface = 0; surface < KEY_PRESS_SURFACE_COUNT; surface++) {
+void close()
+{
+  for (int surface = 0; surface < KEY_PRESS_SURFACE_COUNT; surface++)
+  {
     SDL_FreeSurface(gKeyPressSurfaces[surface]);
     gKeyPressSurfaces[surface] = NULL;
   }
@@ -92,26 +120,32 @@ void close() {
   SDL_Quit();
 }
 
-int main(int argc, char* args[]) {
+int main(int argc, char* args[])
+{
   int returnCode;
 
-  if (!(init() && loadMedia())) {
+  if (!(init() && loadMedia()))
+  {
     printf("Initialization failed. Aborting.\n");
     returnCode = 1;
   }
-  else {
-
+  else
+  {
     bool quit = false;
     gCurrentSurface = gKeyPressSurfaces[KEY_PRESS_SURFACE_DEFAULT];
-    while (!quit) {
+    while (!quit)
+    {
       SDL_Event e;
-      while (SDL_PollEvent(&e) != 0) {
-        switch (e.type) {
+      while (SDL_PollEvent(&e) != 0)
+      {
+        switch (e.type)
+        {
         case SDL_QUIT:
           quit = true;
           break;
         case SDL_KEYDOWN:
-          switch (e.key.keysym.sym) {
+          switch (e.key.keysym.sym)
+          {
           case SDLK_UP:
             gCurrentSurface = gKeyPressSurfaces[KEY_PRESS_SURFACE_UP];
             break;
