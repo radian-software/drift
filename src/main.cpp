@@ -1,15 +1,35 @@
 #include <SDL.h>
 
+#include <string>
+
+////////////////////////////////////////////////////////////////////////////////
+//// Enums
+
+enum KeyPressSurfaces {
+  KEY_PRESS_SURFACE_DEFAULT,
+  KEY_PRESS_SURFACE_UP,
+  KEY_PRESS_SURFACE_DOWN,
+  KEY_PRESS_SURFACE_LEFT,
+  KEY_PRESS_SURFACE_RIGHT,
+  KEY_PRESS_SURFACE_COUNT,
+};
+
+////////////////////////////////////////////////////////////////////////////////
+//// Constants
+
 const int SCREEN_WIDTH = 640;
 const int SCREEN_HEIGHT = 480;
 
-bool init();
-bool loadMedia();
-void close();
+////////////////////////////////////////////////////////////////////////////////
+//// Global variables
 
 SDL_Window *gWindow = NULL;
 SDL_Surface *gScreenSurface = NULL;
-SDL_Surface *gBackgroundImage = NULL;
+SDL_Surface *gKeyPressSurfaces[KEY_PRESS_SURFACE_COUNT];
+SDL_Surface *gCurrentSurface = NULL;
+
+////////////////////////////////////////////////////////////////////////////////
+//// Function declarations
 
 bool init() {
   if (SDL_Init(SDL_INIT_VIDEO) < 0) {
@@ -29,19 +49,42 @@ bool init() {
 }
 
 bool loadMedia() {
-  gBackgroundImage = SDL_LoadBMP("resources/quit.bmp");
-
-  if (gBackgroundImage == NULL) {
-    printf("Unable to load image: %s\n", SDL_GetError());
-    return false;
+  for (int surface = 0; surface < KEY_PRESS_SURFACE_COUNT; surface++) {
+    std::string path;
+    switch (surface) {
+    case KEY_PRESS_SURFACE_DEFAULT:
+      path = "resources/press.bmp";
+      break;
+    case KEY_PRESS_SURFACE_UP:
+      path = "resources/up.bmp";
+      break;
+    case KEY_PRESS_SURFACE_DOWN:
+      path = "resources/down.bmp";
+      break;
+    case KEY_PRESS_SURFACE_LEFT:
+      path = "resources/left.bmp";
+      break;
+    case KEY_PRESS_SURFACE_RIGHT:
+      path = "resources/right.bmp";
+      break;
+    default:
+      printf("Internal error: unexpected KeyPressSurfaces value\n");
+      return false;
+    }
+    gKeyPressSurfaces[surface] = SDL_LoadBMP(path.c_str());
+    if (gKeyPressSurfaces[surface] == NULL) {
+      printf("Could not load image %s\n", path.c_str());
+      return false;
+    }
   }
-
   return true;
 }
 
 void close() {
-  SDL_FreeSurface(gBackgroundImage);
-  gBackgroundImage = NULL;
+  for (int surface = 0; surface < KEY_PRESS_SURFACE_COUNT; surface++) {
+    SDL_FreeSurface(gKeyPressSurfaces[surface]);
+    gKeyPressSurfaces[surface] = NULL;
+  }
 
   SDL_DestroyWindow(gWindow);
   gWindow = NULL;
@@ -59,16 +102,37 @@ int main(int argc, char* args[]) {
   else {
 
     bool quit = false;
+    gCurrentSurface = gKeyPressSurfaces[KEY_PRESS_SURFACE_DEFAULT];
     while (!quit) {
       SDL_Event e;
       while (SDL_PollEvent(&e) != 0) {
-        if (e.type == SDL_QUIT) {
+        switch (e.type) {
+        case SDL_QUIT:
           quit = true;
           break;
+        case SDL_KEYDOWN:
+          switch (e.key.keysym.sym) {
+          case SDLK_UP:
+            gCurrentSurface = gKeyPressSurfaces[KEY_PRESS_SURFACE_UP];
+            break;
+          case SDLK_DOWN:
+            gCurrentSurface = gKeyPressSurfaces[KEY_PRESS_SURFACE_DOWN];
+            break;
+          case SDLK_LEFT:
+            gCurrentSurface = gKeyPressSurfaces[KEY_PRESS_SURFACE_LEFT];
+            break;
+          case SDLK_RIGHT:
+            gCurrentSurface = gKeyPressSurfaces[KEY_PRESS_SURFACE_RIGHT];
+            break;
+          default:
+            gCurrentSurface = gKeyPressSurfaces[KEY_PRESS_SURFACE_DEFAULT];
+            break;
+          }
         }
+        if (quit) break;
       }
       if (quit) break;
-      SDL_BlitSurface(gBackgroundImage, NULL, gScreenSurface, NULL);
+      SDL_BlitSurface(gCurrentSurface, NULL, gScreenSurface, NULL);
       SDL_UpdateWindowSurface(gWindow);
     }
 
@@ -76,5 +140,5 @@ int main(int argc, char* args[]) {
   }
 
   close();
-  return 0;
+  return returnCode;
 }
