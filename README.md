@@ -1,0 +1,56 @@
+**drift**: experiments in the rugged land of C++ game development.
+
+## System dependencies
+
+* [Git](https://git-scm.com/) (to obtain the code)
+* [git-remote-hg](https://github.com/felipec/git-remote-hg) (to obtain
+  the project dependencies)
+* [Make](https://www.gnu.org/software/make/) (to build the project)
+
+### Installation on macOS
+
+Install the command-line tools:
+
+    $ xcode-select --install
+
+Install Homebrew:
+
+    $ /usr/bin/ruby -e "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install)"
+
+Install git-remote-hg:
+
+    $ brew install git-remote-hg
+
+## Repository
+
+Since some of the submodules use the git-remote-hg protocol, you will
+need to tell Git to allow use of this protocol. This can be done in
+your global `~/.gitconfig`:
+
+    $ git config --global protocol.hg.allow always
+
+Alternatively, export an environment variable:
+
+    $ export GIT_ALLOW_PROTOCOL=hg
+
+Then you may clone the repository:
+
+    $ git clone --recursive git@github.com:raxod502/drift.git
+
+Alternatively, clone the repository nonrecursively first, set the
+allowed protocol locally, and then clone submodules:
+
+    $ git clone git@github.com:raxod502/drift.git
+    $ cd drift
+    $ git config protocol.hg.allow always
+    $ git submodule update --init
+
+## Build and run
+
+First, you will need to build SDL:
+
+    $ make sdl
+
+Then you can build and run the project:
+
+    $ make
