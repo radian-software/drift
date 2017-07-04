@@ -34,9 +34,9 @@ Install an up-to-date version of Zsh:
 
 ## Repository
 
-Since some of the submodules use the git-remote-hg protocol, you will
-need to tell Git to allow use of this protocol. This can be done in
-your global `~/.gitconfig`:
+Since the SDL submodules use the git-remote-hg protocol, you will need
+to tell Git to allow use of this protocol. This can be done in your
+global `~/.gitconfig`:
 
     $ git config --global protocol.hg.allow always
 
@@ -58,9 +58,10 @@ allowed protocol locally, and then clone submodules:
 
 ## Build and run
 
-First, you will need to build SDL:
+First, you will need to build each of the SDL dependencies:
 
     $ make sdl
+    $ make sdl-image
 
 Then you can build and run the project:
 

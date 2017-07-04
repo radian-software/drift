@@ -2,16 +2,20 @@
 run: out/main
 	out/main
 
-out/main: src/main.cpp out
-	g++ -o out/main src/main.cpp $(shell local/bin/sdl2-config --cflags --libs)
+out/main: src/main.cpp scripts/compile-flags.zsh out
+	g++ -o out/main src/main.cpp $(shell scripts/compile-flags.zsh)
 
 out:
 	mkdir -p out
 
 .PHONY: cdb
-cdb:
-	local/bin/sdl2-config --cflags --libs | tr " " "\n" > .clang_complete
+cdb: scripts/compile-flags.zsh
+	scripts/compile-flags.zsh | tr " " "\n" > .clang_complete
 
 .PHONY: sdl
 sdl:
 	scripts/build-sdl.zsh
+
+.PHONY: sdl-image
+sdl-image:
+	scripts/build-sdl-image.zsh

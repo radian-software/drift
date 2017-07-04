@@ -1,5 +1,7 @@
 #include <SDL.h>
+#include <SDL_image.h>
 
+#include <stdio.h>
 #include <string>
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -20,9 +22,16 @@ SDL_Surface *gBackgroundImage = NULL;
 
 bool init()
 {
-  if (SDL_Init(SDL_INIT_VIDEO) < 0)
+  if (SDL_Init(SDL_INIT_VIDEO) != 0)
   {
     printf("SDL could not be initialized: %s\n", SDL_GetError());
+    return false;
+  }
+
+  int imgFlags = IMG_INIT_PNG;
+  if ((IMG_Init(imgFlags) & imgFlags) != imgFlags)
+  {
+    printf("SDL_image could not be initialized: %s\n", IMG_GetError());
     return false;
   }
 
@@ -40,7 +49,7 @@ bool init()
 
 SDL_Surface *loadSurface(std::string path)
 {
-  SDL_Surface *rawSurface = SDL_LoadBMP(path.c_str());
+  SDL_Surface *rawSurface = IMG_Load(path.c_str());
   if (rawSurface == NULL)
   {
     printf("Unable to load image %s: %s\n", path.c_str(), SDL_GetError());
@@ -54,12 +63,13 @@ SDL_Surface *loadSurface(std::string path)
     return NULL;
   }
 
+  SDL_FreeSurface(rawSurface);
   return optimizedSurface;
 }
 
 bool loadMedia()
 {
-  gBackgroundImage = loadSurface("resources/stretch.bmp");
+  gBackgroundImage = loadSurface("resources/loaded.png");
   return gBackgroundImage != NULL;
 }
 
@@ -80,7 +90,6 @@ int main(int argc, char* args[])
 
   if (!(init() && loadMedia()))
   {
-    printf("Initialization failed. Aborting.\n");
     returnCode = 1;
   }
   else
