@@ -14,7 +14,6 @@ const int SCREEN_HEIGHT = 480;
 //// Global variables
 
 SDL_Window *gWindow = NULL;
-SDL_Surface *gScreenSurface = NULL;
 SDL_Renderer *gRenderer = NULL;
 SDL_Texture *gTexture = NULL;
 
@@ -43,7 +42,6 @@ bool init()
     return false;
   }
 
-  gScreenSurface = SDL_GetWindowSurface(gWindow);
   return true;
 }
 
