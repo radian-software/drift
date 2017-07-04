@@ -67,7 +67,8 @@ SDL_Texture *loadTexture(std::string path)
 
 bool loadMedia()
 {
-  return true;
+  gTexture = loadTexture("resources/viewport.png");
+  return gTexture != NULL;
 }
 
 void close()
@@ -91,28 +92,19 @@ int main(int argc, char* args[])
   }
   else
   {
-    bool quit = false;
+    SDL_Rect topLeft = { 0, 0, SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 };
+    SDL_Rect topRight = { SCREEN_WIDTH / 2, 0, SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 };
+    SDL_Rect bottom = { 0, SCREEN_HEIGHT / 2, SCREEN_WIDTH, SCREEN_HEIGHT / 2 };
 
-    SDL_SetRenderDrawColor(gRenderer, 0xFF, 0xFF, 0xFF, 0xFF);
-    SDL_RenderClear(gRenderer);
-
-    SDL_Rect fillRect = { SCREEN_WIDTH / 4, SCREEN_HEIGHT / 4, SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 };
-    SDL_SetRenderDrawColor(gRenderer, 0xFF, 0x00, 0x00, 0xFF);
-    SDL_RenderFillRect(gRenderer, &fillRect);
-
-    SDL_Rect drawRect = { SCREEN_WIDTH / 6, SCREEN_HEIGHT / 6, SCREEN_WIDTH * 2/3, SCREEN_HEIGHT * 2/3 };
-    SDL_SetRenderDrawColor(gRenderer, 0x00, 0xFF, 0x00, 0xFF);
-    SDL_RenderDrawRect(gRenderer, &drawRect);
-
-    SDL_SetRenderDrawColor(gRenderer, 0x00, 0x00, 0xFF, 0xFF);
-    SDL_RenderDrawLine(gRenderer, 0, SCREEN_HEIGHT / 2, SCREEN_WIDTH, SCREEN_HEIGHT / 2);
-
-    SDL_SetRenderDrawColor(gRenderer, 0xFF, 0xFF, 0x00, 0xFF);
-    for (int y = 0; y < SCREEN_HEIGHT; y += 4) {
-      SDL_RenderDrawPoint(gRenderer, SCREEN_WIDTH / 2, y);
-    }
-
+    SDL_RenderSetViewport(gRenderer, &topLeft);
     SDL_RenderCopy(gRenderer, gTexture, NULL, NULL);
+
+    SDL_RenderSetViewport(gRenderer, &topRight);
+    SDL_RenderCopy(gRenderer, gTexture, NULL, NULL);
+
+    SDL_RenderSetViewport(gRenderer, &bottom);
+    SDL_RenderCopy(gRenderer, gTexture, NULL, NULL);
+
     SDL_RenderPresent(gRenderer);
 
     while (true) {
