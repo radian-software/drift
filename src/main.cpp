@@ -15,7 +15,8 @@ const int SCREEN_HEIGHT = 480;
 
 SDL_Window *gWindow = NULL;
 SDL_Surface *gScreenSurface = NULL;
-SDL_Surface *gBackgroundImage = NULL;
+SDL_Renderer *gRenderer = NULL;
+SDL_Texture *gTexture = NULL;
 
 ////////////////////////////////////////////////////////////////////////////////
 //// Function declarations
@@ -36,47 +37,55 @@ bool init()
   }
 
   gWindow = SDL_CreateWindow("SDL Tutorial", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, SCREEN_WIDTH, SCREEN_HEIGHT, SDL_WINDOW_SHOWN);
-
   if (gWindow == NULL)
   {
     printf("Window could not be created: %s\n", SDL_GetError());
     return false;
   }
 
+  gRenderer = SDL_CreateRenderer(gWindow, -1, SDL_RENDERER_ACCELERATED);
+  if (gRenderer == NULL)
+  {
+    printf("Rendered could not be created: %s\n", SDL_GetError());
+    return false;
+  }
+
+  SDL_SetRenderDrawColor(gRenderer, 0xFF, 0xFF, 0xFF, 0xFF);
+
   gScreenSurface = SDL_GetWindowSurface(gWindow);
   return true;
 }
 
-SDL_Surface *loadSurface(std::string path)
+SDL_Texture *loadTexture(std::string path)
 {
-  SDL_Surface *rawSurface = IMG_Load(path.c_str());
-  if (rawSurface == NULL)
+  SDL_Surface *surface = IMG_Load(path.c_str());
+  if (surface == NULL)
   {
     printf("Unable to load image %s: %s\n", path.c_str(), SDL_GetError());
     return NULL;
   }
 
-  SDL_Surface *optimizedSurface = SDL_ConvertSurface(rawSurface, gScreenSurface->format, 0);
-  if (optimizedSurface == NULL)
+  SDL_Texture *texture = SDL_CreateTextureFromSurface(gRenderer, surface);
+  if (texture == NULL)
   {
-    printf("Unable to optimize image %s: %s\n", path.c_str(), SDL_GetError());
+    printf("Unable to create texture for %s: %s\n", path.c_str(), SDL_GetError());
     return NULL;
   }
 
-  SDL_FreeSurface(rawSurface);
-  return optimizedSurface;
+  SDL_FreeSurface(surface);
+  return texture;
 }
 
 bool loadMedia()
 {
-  gBackgroundImage = loadSurface("resources/loaded.png");
-  return gBackgroundImage != NULL;
+  gTexture = loadTexture("resources/texture.png");
+  return gTexture != NULL;
 }
 
 void close()
 {
-  SDL_FreeSurface(gBackgroundImage);
-  gBackgroundImage = NULL;
+  SDL_DestroyTexture(gTexture);
+  gTexture = NULL;
 
   SDL_DestroyWindow(gWindow);
   gWindow = NULL;
@@ -96,14 +105,9 @@ int main(int argc, char* args[])
   {
     bool quit = false;
 
-    SDL_Rect stretchRect;
-    stretchRect.x = 0;
-    stretchRect.y = 0;
-    stretchRect.w = SCREEN_WIDTH;
-    stretchRect.h = SCREEN_HEIGHT;
-
-    SDL_BlitScaled(gBackgroundImage, NULL, gScreenSurface, &stretchRect);
-    SDL_UpdateWindowSurface(gWindow);
+    SDL_RenderClear(gRenderer);
+    SDL_RenderCopy(gRenderer, gTexture, NULL, NULL);
+    SDL_RenderPresent(gRenderer);
 
     while (true) {
       SDL_Event e;
