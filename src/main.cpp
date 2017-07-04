@@ -107,7 +107,8 @@ int main(int argc, char* args[])
 
     SDL_RenderPresent(gRenderer);
 
-    while (true) {
+    while (true)
+    {
       SDL_Event e;
       if (!SDL_WaitEvent(&e))
       {
