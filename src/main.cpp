@@ -86,7 +86,7 @@ void close()
 
 int main(int argc, char* args[])
 {
-  int returnCode;
+  int returnCode = 0;
 
   if (!(init() && loadMedia()))
   {
@@ -95,27 +95,30 @@ int main(int argc, char* args[])
   else
   {
     bool quit = false;
+
     SDL_Rect stretchRect;
     stretchRect.x = 0;
     stretchRect.y = 0;
     stretchRect.w = SCREEN_WIDTH;
     stretchRect.h = SCREEN_HEIGHT;
-    while (!quit)
-    {
+
+    SDL_BlitScaled(gBackgroundImage, NULL, gScreenSurface, &stretchRect);
+    SDL_UpdateWindowSurface(gWindow);
+
+    while (true) {
       SDL_Event e;
-      while (SDL_PollEvent(&e) != 0)
+      if (!SDL_WaitEvent(&e))
       {
-        if (e.type == SDL_QUIT) {
-          quit = true;
-          break;
-        }
+        printf("Error while waiting for event: %s\n", SDL_GetError());
+        returnCode = 1;
+        break;
       }
-      if (quit) break;
-      SDL_BlitScaled(gBackgroundImage, NULL, gScreenSurface, &stretchRect);
-      SDL_UpdateWindowSurface(gWindow);
+      if (e.type == SDL_QUIT)
+      {
+        break;
+      }
     }
 
-    returnCode = 0;
   }
 
   close();
