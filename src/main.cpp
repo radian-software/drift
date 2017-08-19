@@ -6,6 +6,7 @@
 
 const int SCREEN_WIDTH = 640;
 const int SCREEN_HEIGHT = 480;
+const int MOD_INCREMENT = 17;
 
 class LTexture
 {
@@ -14,6 +15,7 @@ public:
   ~LTexture();
   bool loadFromFile(std::string path);
   void free();
+  void setColor(Uint8 red, Uint8 green, Uint8 blue);
   void render(int x, int y, SDL_Rect *clip = NULL);
   int getWidth();
   int getHeight();
@@ -23,11 +25,10 @@ private:
   int mHeight;
 };
 
-SDL_Window *gWindow = NULL;
-SDL_Renderer *gRenderer = NULL;
+SDL_Window *gWindow;
+SDL_Renderer *gRenderer;
 
-SDL_Rect gSpriteClips[4];
-LTexture gSpriteSheetTexture;
+LTexture gModulatedTexture;
 
 LTexture::LTexture()
 {
@@ -82,6 +83,11 @@ void LTexture::free()
   }
 }
 
+void LTexture::setColor(Uint8 red, Uint8 green, Uint8 blue)
+{
+  SDL_SetTextureColorMod(mTexture, red, green, blue);
+}
+
 void LTexture::render(int x, int y, SDL_Rect *clip)
 {
   SDL_Rect renderQuad = { x, y, mWidth, mHeight };
@@ -132,37 +138,12 @@ bool init()
 
 bool loadMedia()
 {
-  if (!gSpriteSheetTexture.loadFromFile("resources/sprites.png"))
-  {
-    return false;
-  }
-
-  gSpriteClips[0].x = 0;
-  gSpriteClips[0].y = 0;
-  gSpriteClips[0].w = 100;
-  gSpriteClips[0].h = 100;
-
-  gSpriteClips[1].x = 100;
-  gSpriteClips[1].y = 0;
-  gSpriteClips[1].w = 100;
-  gSpriteClips[1].h = 100;
-
-  gSpriteClips[2].x = 0;
-  gSpriteClips[2].y = 100;
-  gSpriteClips[2].w = 100;
-  gSpriteClips[2].h = 100;
-
-  gSpriteClips[3].x = 100;
-  gSpriteClips[3].y = 100;
-  gSpriteClips[3].w = 100;
-  gSpriteClips[3].h = 100;
-
-  return true;
+  return gModulatedTexture.loadFromFile("resources/colors.png");
 }
 
 void close()
 {
-  gSpriteSheetTexture.free();
+  gModulatedTexture.free();
 
   SDL_DestroyRenderer(gRenderer);
   SDL_DestroyWindow(gWindow);
@@ -184,18 +165,18 @@ int main(int argc, char *argv[])
   }
   else
   {
-    SDL_SetRenderDrawColor(gRenderer, 0xFF, 0xFF, 0xFF, 0xFF);
-    SDL_RenderClear(gRenderer);
-
-    gSpriteSheetTexture.render(0, 0, &gSpriteClips[0]);
-    gSpriteSheetTexture.render(SCREEN_WIDTH - gSpriteClips[1].w, 0, &gSpriteClips[1]);
-    gSpriteSheetTexture.render(0, SCREEN_HEIGHT - gSpriteClips[2].h, &gSpriteClips[2]);
-    gSpriteSheetTexture.render(SCREEN_WIDTH - gSpriteClips[3].w, SCREEN_HEIGHT - gSpriteClips[3].h, &gSpriteClips[3]);
-
-    SDL_RenderPresent(gRenderer);
+    Uint8 r = 255, g = 255, b = 255;
 
     while (true)
     {
+      SDL_SetRenderDrawColor(gRenderer, 0xFF, 0xFF, 0xFF, 0xFF);
+      SDL_RenderClear(gRenderer);
+
+      gModulatedTexture.setColor(r, g, b);
+      gModulatedTexture.render(0, 0);
+
+      SDL_RenderPresent(gRenderer);
+
       SDL_Event e;
       if (!SDL_WaitEvent(&e))
       {
@@ -206,6 +187,36 @@ int main(int argc, char *argv[])
       if (e.type == SDL_QUIT)
       {
         break;
+      }
+      else if (e.type == SDL_KEYDOWN)
+      {
+        switch (e.key.keysym.sym)
+        {
+        case SDLK_q:
+          if (r <= 255 - MOD_INCREMENT)
+            r += MOD_INCREMENT;
+          break;
+        case SDLK_w:
+          if (g <= 255 - MOD_INCREMENT)
+            g += MOD_INCREMENT;
+          break;
+        case SDLK_e:
+          if (b <= 255 - MOD_INCREMENT)
+            b += MOD_INCREMENT;
+          break;
+        case SDLK_a:
+          if (r >= MOD_INCREMENT)
+            r -= MOD_INCREMENT;
+          break;
+        case SDLK_s:
+          if (g >= MOD_INCREMENT)
+            g -= MOD_INCREMENT;
+          break;
+        case SDLK_d:
+          if (b >= MOD_INCREMENT)
+            b -= MOD_INCREMENT;
+          break;
+        }
       }
     }
   }
