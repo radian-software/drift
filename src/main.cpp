@@ -1,88 +1,149 @@
-#include <SDL.h>
-#include <SDL_image.h>
+#include "SDL.h"
+#include "SDL_image.h"
 
-#include <stdio.h>
+#include <cstdio>
 #include <string>
-
-////////////////////////////////////////////////////////////////////////////////
-//// Constants
 
 const int SCREEN_WIDTH = 640;
 const int SCREEN_HEIGHT = 480;
 
-////////////////////////////////////////////////////////////////////////////////
-//// Global variables
+class LTexture
+{
+public:
+  LTexture();
+  ~LTexture();
+  bool loadFromFile(std::string path);
+  void free();
+  void render(int x, int y);
+  int getWidth();
+  int getHeight();
+private:
+  SDL_Texture* mTexture;
+  int mWidth;
+  int mHeight;
+};
 
 SDL_Window *gWindow = NULL;
 SDL_Renderer *gRenderer = NULL;
-SDL_Texture *gTexture = NULL;
 
-////////////////////////////////////////////////////////////////////////////////
-//// Function declarations
+LTexture gFooTexture;
+LTexture gBackgroundTexture;
+
+LTexture::LTexture()
+{
+  mTexture = NULL;
+  mWidth = 0;
+  mHeight = 0;
+}
+
+LTexture::~LTexture()
+{
+  free();
+}
+
+bool LTexture::loadFromFile(std::string path)
+{
+  free();
+
+  SDL_Surface *loadedSurface = IMG_Load(path.c_str());
+
+  if (loadedSurface == NULL)
+  {
+    std::printf("Unable to load image %s: %s\n", path.c_str(), IMG_GetError());
+    return false;
+  }
+
+  SDL_SetColorKey(loadedSurface, SDL_TRUE, SDL_MapRGB(loadedSurface->format, 0, 0xFF, 0xFF));
+
+  mTexture = SDL_CreateTextureFromSurface(gRenderer, loadedSurface);
+
+  if (mTexture == NULL)
+  {
+    std::printf("Unable to create texture from %s: %s\n", path.c_str(), SDL_GetError());
+    return false;
+  }
+
+  mWidth = loadedSurface->w;
+  mHeight = loadedSurface->h;
+
+  SDL_FreeSurface(loadedSurface);
+
+  return true;
+}
+
+void LTexture::free()
+{
+  if (mTexture != NULL)
+  {
+    SDL_DestroyTexture(mTexture);
+    mTexture = NULL;
+    mWidth = 0;
+    mHeight = 0;
+  }
+}
+
+void LTexture::render(int x, int y)
+{
+  SDL_Rect renderQuad = { x, y, mWidth, mHeight };
+  SDL_RenderCopy(gRenderer, mTexture, NULL, &renderQuad);
+}
+
+int LTexture::getWidth()
+{
+  return mWidth;
+}
+
+int LTexture::getHeight()
+{
+  return mHeight;
+}
 
 bool init()
 {
   if (SDL_Init(SDL_INIT_VIDEO) != 0)
   {
-    printf("SDL could not be initialized: %s\n", SDL_GetError());
+    std::printf("SDL could not be initialized: %s\n", SDL_GetError());
     return false;
   }
 
   gWindow = SDL_CreateWindow("SDL Tutorial", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, SCREEN_WIDTH, SCREEN_HEIGHT, SDL_WINDOW_SHOWN);
   if (gWindow == NULL)
   {
-    printf("Window could not be created: %s\n", SDL_GetError());
+    std::printf("Window could not be created: %s\n", SDL_GetError());
     return false;
   }
 
   gRenderer = SDL_CreateRenderer(gWindow, -1, SDL_RENDERER_ACCELERATED);
   if (gRenderer == NULL)
   {
-    printf("Rendered could not be created: %s\n", SDL_GetError());
+    std::printf("Renderer could not be created: %s\n", SDL_GetError());
     return false;
   }
 
   return true;
 }
 
-SDL_Texture *loadTexture(std::string path)
-{
-  SDL_Surface *surface = IMG_Load(path.c_str());
-  if (surface == NULL)
-  {
-    printf("Unable to load image %s: %s\n", path.c_str(), SDL_GetError());
-    return NULL;
-  }
-
-  SDL_Texture *texture = SDL_CreateTextureFromSurface(gRenderer, surface);
-  if (texture == NULL)
-  {
-    printf("Unable to create texture for %s: %s\n", path.c_str(), SDL_GetError());
-    return NULL;
-  }
-
-  SDL_FreeSurface(surface);
-  return texture;
-}
-
 bool loadMedia()
 {
-  gTexture = loadTexture("resources/viewport.png");
-  return gTexture != NULL;
+  return gFooTexture.loadFromFile("resources/foo.png") && gBackgroundTexture.loadFromFile("resources/background.png");
 }
 
 void close()
 {
-  SDL_DestroyTexture(gTexture);
-  gTexture = NULL;
+  gFooTexture.free();
+  gBackgroundTexture.free();
 
+  SDL_DestroyRenderer(gRenderer);
   SDL_DestroyWindow(gWindow);
-  gWindow = NULL;
 
+  gWindow = NULL;
+  gRenderer = NULL;
+
+  IMG_Quit();
   SDL_Quit();
 }
 
-int main(int argc, char* args[])
+int main(int argc, char *argv[])
 {
   int returnCode = 0;
 
@@ -92,18 +153,11 @@ int main(int argc, char* args[])
   }
   else
   {
-    SDL_Rect topLeft = { 0, 0, SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 };
-    SDL_Rect topRight = { SCREEN_WIDTH / 2, 0, SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 };
-    SDL_Rect bottom = { 0, SCREEN_HEIGHT / 2, SCREEN_WIDTH, SCREEN_HEIGHT / 2 };
+    SDL_SetRenderDrawColor(gRenderer, 0xFF, 0xFF, 0xFF, 0xFF);
+    SDL_RenderClear(gRenderer);
 
-    SDL_RenderSetViewport(gRenderer, &topLeft);
-    SDL_RenderCopy(gRenderer, gTexture, NULL, NULL);
-
-    SDL_RenderSetViewport(gRenderer, &topRight);
-    SDL_RenderCopy(gRenderer, gTexture, NULL, NULL);
-
-    SDL_RenderSetViewport(gRenderer, &bottom);
-    SDL_RenderCopy(gRenderer, gTexture, NULL, NULL);
+    gBackgroundTexture.render(0, 0);
+    gFooTexture.render(240, 190);
 
     SDL_RenderPresent(gRenderer);
 
@@ -121,7 +175,6 @@ int main(int argc, char* args[])
         break;
       }
     }
-
   }
 
   close();
