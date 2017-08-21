@@ -16,6 +16,8 @@ public:
   bool loadFromFile(std::string path);
   void free();
   void setColor(Uint8 red, Uint8 green, Uint8 blue);
+  void setBlendMode(SDL_BlendMode blending);
+  void setAlpha(Uint8 alpha);
   void render(int x, int y, SDL_Rect *clip = NULL);
   int getWidth();
   int getHeight();
@@ -28,7 +30,7 @@ private:
 SDL_Window *gWindow;
 SDL_Renderer *gRenderer;
 
-LTexture gModulatedTexture;
+LTexture gForegroundTexture, gBackgroundTexture;
 
 LTexture::LTexture()
 {
@@ -88,6 +90,16 @@ void LTexture::setColor(Uint8 red, Uint8 green, Uint8 blue)
   SDL_SetTextureColorMod(mTexture, red, green, blue);
 }
 
+void LTexture::setBlendMode(SDL_BlendMode blending)
+{
+  SDL_SetTextureBlendMode(mTexture, blending);
+}
+
+void LTexture::setAlpha(Uint8 alpha)
+{
+  SDL_SetTextureAlphaMod(mTexture, alpha);
+}
+
 void LTexture::render(int x, int y, SDL_Rect *clip)
 {
   SDL_Rect renderQuad = { x, y, mWidth, mHeight };
@@ -138,12 +150,21 @@ bool init()
 
 bool loadMedia()
 {
-  return gModulatedTexture.loadFromFile("resources/colors.png");
+  if (!gForegroundTexture.loadFromFile("resources/fadeout.png"))
+    return false;
+
+  gForegroundTexture.setBlendMode(SDL_BLENDMODE_BLEND);
+
+  if (!gBackgroundTexture.loadFromFile("resources/fadein.png"))
+    return false;
+
+  return true;
 }
 
 void close()
 {
-  gModulatedTexture.free();
+  gForegroundTexture.free();
+  gBackgroundTexture.free();
 
   SDL_DestroyRenderer(gRenderer);
   SDL_DestroyWindow(gWindow);
@@ -165,15 +186,17 @@ int main(int argc, char *argv[])
   }
   else
   {
-    Uint8 r = 255, g = 255, b = 255;
+    Uint8 alpha = 255;
 
     while (true)
     {
       SDL_SetRenderDrawColor(gRenderer, 0xFF, 0xFF, 0xFF, 0xFF);
       SDL_RenderClear(gRenderer);
 
-      gModulatedTexture.setColor(r, g, b);
-      gModulatedTexture.render(0, 0);
+      gBackgroundTexture.render(0, 0);
+
+      gForegroundTexture.setAlpha(alpha);
+      gForegroundTexture.render(0, 0);
 
       SDL_RenderPresent(gRenderer);
 
@@ -192,29 +215,17 @@ int main(int argc, char *argv[])
       {
         switch (e.key.keysym.sym)
         {
-        case SDLK_q:
-          if (r <= 255 - MOD_INCREMENT)
-            r += MOD_INCREMENT;
-          break;
         case SDLK_w:
-          if (g <= 255 - MOD_INCREMENT)
-            g += MOD_INCREMENT;
-          break;
-        case SDLK_e:
-          if (b <= 255 - MOD_INCREMENT)
-            b += MOD_INCREMENT;
-          break;
-        case SDLK_a:
-          if (r >= MOD_INCREMENT)
-            r -= MOD_INCREMENT;
+          if (alpha + 32 > 255)
+            alpha = 255;
+          else
+            alpha += 32;
           break;
         case SDLK_s:
-          if (g >= MOD_INCREMENT)
-            g -= MOD_INCREMENT;
-          break;
-        case SDLK_d:
-          if (b >= MOD_INCREMENT)
-            b -= MOD_INCREMENT;
+          if (alpha - 32 < 0)
+            alpha = 0;
+          else
+            alpha -= 32;
           break;
         }
       }
