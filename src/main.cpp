@@ -19,7 +19,7 @@ public:
   void setColor(Uint8 red, Uint8 green, Uint8 blue);
   void setBlendMode(SDL_BlendMode blending);
   void setAlpha(Uint8 alpha);
-  void render(int x, int y, SDL_Rect *clip = NULL);
+  void render(int x, int y, SDL_Rect *clip = NULL, double angle = 0.0, SDL_Point *center = NULL, SDL_RendererFlip flip = SDL_FLIP_NONE);
   int getWidth();
   int getHeight();
 private:
@@ -31,8 +31,7 @@ private:
 SDL_Window *gWindow;
 SDL_Renderer *gRenderer;
 
-SDL_Rect gSpriteClips[WALKING_ANIMATION_FRAMES];
-LTexture gSpriteSheetTexture;
+LTexture gArrowTexture;
 
 LTexture::LTexture()
 {
@@ -102,7 +101,7 @@ void LTexture::setAlpha(Uint8 alpha)
   SDL_SetTextureAlphaMod(mTexture, alpha);
 }
 
-void LTexture::render(int x, int y, SDL_Rect *clip)
+void LTexture::render(int x, int y, SDL_Rect *clip, double angle, SDL_Point *center, SDL_RendererFlip flip)
 {
   SDL_Rect renderQuad = { x, y, mWidth, mHeight };
 
@@ -112,7 +111,7 @@ void LTexture::render(int x, int y, SDL_Rect *clip)
     renderQuad.h = clip->h;
   }
 
-  SDL_RenderCopy(gRenderer, mTexture, clip, &renderQuad);
+  SDL_RenderCopyEx(gRenderer, mTexture, clip, &renderQuad, angle, center, flip);
 }
 
 int LTexture::getWidth()
@@ -152,35 +151,15 @@ bool init()
 
 bool loadMedia()
 {
-  if (!gSpriteSheetTexture.loadFromFile("resources/foo.png"))
+  if (!gArrowTexture.loadFromFile("resources/arrow.png"))
     return false;
-
-  gSpriteClips[0].x = 0;
-  gSpriteClips[0].y = 0;
-  gSpriteClips[0].w = 64;
-  gSpriteClips[0].h = 205;
-
-  gSpriteClips[1].x = 64;
-  gSpriteClips[1].y = 0;
-  gSpriteClips[1].w = 64;
-  gSpriteClips[1].h = 205;
-
-  gSpriteClips[2].x = 128;
-  gSpriteClips[2].y = 0;
-  gSpriteClips[2].w = 64;
-  gSpriteClips[2].h = 205;
-
-  gSpriteClips[3].x = 196;
-  gSpriteClips[3].y = 0;
-  gSpriteClips[3].w = 64;
-  gSpriteClips[3].h = 205;
 
   return true;
 }
 
 void close()
 {
-  gSpriteSheetTexture.free();
+  gArrowTexture.free();
 
   SDL_DestroyRenderer(gRenderer);
   SDL_DestroyWindow(gWindow);
@@ -200,25 +179,52 @@ int main(int argc, char *argv[])
     returnCode = 1;
   else
   {
-    int frame = 0;
+    double degrees = 0;
+    SDL_RendererFlip flipType = SDL_FLIP_NONE;
 
     while (true)
     {
       SDL_SetRenderDrawColor(gRenderer, 0xFF, 0xFF, 0xFF, 0xFF);
       SDL_RenderClear(gRenderer);
 
-      SDL_Rect *currentClip = &gSpriteClips[frame / 4];
-      gSpriteSheetTexture.render((SCREEN_WIDTH - currentClip->w) / 2, (SCREEN_HEIGHT - currentClip->h) / 2, currentClip);
+      gArrowTexture.render(
+        (SCREEN_WIDTH - gArrowTexture.getWidth()) / 2,
+        (SCREEN_HEIGHT - gArrowTexture.getHeight()) / 2,
+        NULL, degrees, NULL, flipType);
 
       SDL_RenderPresent(gRenderer);
 
-      frame += 1;
-      if (frame / 4 >= WALKING_ANIMATION_FRAMES)
-        frame = 0;
-
       SDL_Event e;
-      if (SDL_PollEvent(&e) && e.type == SDL_QUIT)
+      if (!SDL_WaitEvent(&e))
+      {
+        std::printf("Error while waiting for event: %s\n", SDL_GetError());
+        returnCode = 1;
         break;
+      }
+      else if (e.type == SDL_QUIT) {
+        break;
+      }
+      else if (e.type == SDL_KEYDOWN)
+      {
+        switch (e.key.keysym.sym)
+        {
+        case SDLK_a:
+          degrees -= 60;
+          break;
+        case SDLK_d:
+          degrees += 60;
+          break;
+        case SDLK_q:
+          flipType = SDL_FLIP_HORIZONTAL;
+          break;
+        case SDLK_w:
+          flipType = SDL_FLIP_NONE;
+          break;
+        case SDLK_e:
+          flipType = SDL_FLIP_VERTICAL;
+          break;
+        }
+      }
     }
   }
 
