@@ -19,3 +19,7 @@ sdl:
 .PHONY: sdl-image
 sdl-image:
 	scripts/build-sdl-image.zsh
+
+.PHONY: sdl-ttf
+sdl-ttf:
+	scripts/build-sdl-ttf.zsh

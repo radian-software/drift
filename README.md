@@ -62,6 +62,7 @@ First, you will need to build each of the SDL dependencies:
 
     $ make sdl
     $ make sdl-image
+    $ make sdl-ttf
 
 Then you can build and run the project:
 

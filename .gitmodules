@@ -6,3 +6,7 @@
 	path = lib/SDL_image
 	url = hg::https://hg.libsdl.org/SDL_image
         ignore = dirty
+[submodule "lib/SDL_ttf"]
+	path = lib/SDL_ttf
+	url = hg::https://hg.libsdl.org/SDL_ttf
+	ignore = dirty
