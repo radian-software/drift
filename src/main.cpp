@@ -6,7 +6,8 @@
 
 const int SCREEN_WIDTH = 640;
 const int SCREEN_HEIGHT = 480;
-const int MOD_INCREMENT = 17;
+
+const int WALKING_ANIMATION_FRAMES = 4;
 
 class LTexture
 {
@@ -30,7 +31,8 @@ private:
 SDL_Window *gWindow;
 SDL_Renderer *gRenderer;
 
-LTexture gForegroundTexture, gBackgroundTexture;
+SDL_Rect gSpriteClips[WALKING_ANIMATION_FRAMES];
+LTexture gSpriteSheetTexture;
 
 LTexture::LTexture()
 {
@@ -138,7 +140,7 @@ bool init()
     return false;
   }
 
-  gRenderer = SDL_CreateRenderer(gWindow, -1, SDL_RENDERER_ACCELERATED);
+  gRenderer = SDL_CreateRenderer(gWindow, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
   if (gRenderer == NULL)
   {
     std::printf("Renderer could not be created: %s\n", SDL_GetError());
@@ -150,21 +152,35 @@ bool init()
 
 bool loadMedia()
 {
-  if (!gForegroundTexture.loadFromFile("resources/fadeout.png"))
+  if (!gSpriteSheetTexture.loadFromFile("resources/foo.png"))
     return false;
 
-  gForegroundTexture.setBlendMode(SDL_BLENDMODE_BLEND);
+  gSpriteClips[0].x = 0;
+  gSpriteClips[0].y = 0;
+  gSpriteClips[0].w = 64;
+  gSpriteClips[0].h = 205;
 
-  if (!gBackgroundTexture.loadFromFile("resources/fadein.png"))
-    return false;
+  gSpriteClips[1].x = 64;
+  gSpriteClips[1].y = 0;
+  gSpriteClips[1].w = 64;
+  gSpriteClips[1].h = 205;
+
+  gSpriteClips[2].x = 128;
+  gSpriteClips[2].y = 0;
+  gSpriteClips[2].w = 64;
+  gSpriteClips[2].h = 205;
+
+  gSpriteClips[3].x = 196;
+  gSpriteClips[3].y = 0;
+  gSpriteClips[3].w = 64;
+  gSpriteClips[3].h = 205;
 
   return true;
 }
 
 void close()
 {
-  gForegroundTexture.free();
-  gBackgroundTexture.free();
+  gSpriteSheetTexture.free();
 
   SDL_DestroyRenderer(gRenderer);
   SDL_DestroyWindow(gWindow);
@@ -181,54 +197,28 @@ int main(int argc, char *argv[])
   int returnCode = 0;
 
   if (!(init() && loadMedia()))
-  {
     returnCode = 1;
-  }
   else
   {
-    Uint8 alpha = 255;
+    int frame = 0;
 
     while (true)
     {
       SDL_SetRenderDrawColor(gRenderer, 0xFF, 0xFF, 0xFF, 0xFF);
       SDL_RenderClear(gRenderer);
 
-      gBackgroundTexture.render(0, 0);
-
-      gForegroundTexture.setAlpha(alpha);
-      gForegroundTexture.render(0, 0);
+      SDL_Rect *currentClip = &gSpriteClips[frame / 4];
+      gSpriteSheetTexture.render((SCREEN_WIDTH - currentClip->w) / 2, (SCREEN_HEIGHT - currentClip->h) / 2, currentClip);
 
       SDL_RenderPresent(gRenderer);
 
+      frame += 1;
+      if (frame / 4 >= WALKING_ANIMATION_FRAMES)
+        frame = 0;
+
       SDL_Event e;
-      if (!SDL_WaitEvent(&e))
-      {
-        printf("Error while waiting for event: %s\n", SDL_GetError());
-        returnCode = 1;
+      if (SDL_PollEvent(&e) && e.type == SDL_QUIT)
         break;
-      }
-      if (e.type == SDL_QUIT)
-      {
-        break;
-      }
-      else if (e.type == SDL_KEYDOWN)
-      {
-        switch (e.key.keysym.sym)
-        {
-        case SDLK_w:
-          if (alpha + 32 > 255)
-            alpha = 255;
-          else
-            alpha += 32;
-          break;
-        case SDLK_s:
-          if (alpha - 32 < 0)
-            alpha = 0;
-          else
-            alpha -= 32;
-          break;
-        }
-      }
     }
   }
 
