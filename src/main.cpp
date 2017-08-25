@@ -1,6 +1,8 @@
 #include "SDL.h"
 #include "SDL_image.h"
+#include "SDL_ttf.h"
 
+#include <cmath>
 #include <cstdio>
 #include <string>
 
@@ -15,6 +17,7 @@ public:
   LTexture();
   ~LTexture();
   bool loadFromFile(std::string path);
+  bool loadFromRenderedText(std::string text, SDL_Color color);
   void free();
   void setColor(Uint8 red, Uint8 green, Uint8 blue);
   void setBlendMode(SDL_BlendMode blending);
@@ -28,10 +31,11 @@ private:
   int mHeight;
 };
 
-SDL_Window *gWindow;
-SDL_Renderer *gRenderer;
+SDL_Window *gWindow = NULL;
+SDL_Renderer *gRenderer = NULL;
 
-LTexture gArrowTexture;
+TTF_Font *gFont = NULL;
+LTexture gTextTexture;
 
 LTexture::LTexture()
 {
@@ -71,6 +75,32 @@ bool LTexture::loadFromFile(std::string path)
   mHeight = loadedSurface->h;
 
   SDL_FreeSurface(loadedSurface);
+
+  return true;
+}
+
+bool LTexture::loadFromRenderedText(std::string text, SDL_Color color)
+{
+  free();
+
+  SDL_Surface *textSurface = TTF_RenderUTF8_Blended(gFont, text.c_str(), color);
+  if (textSurface == NULL)
+  {
+    std::printf("Unable to render text surface: %s\n", TTF_GetError());
+    return false;
+  }
+
+  mTexture = SDL_CreateTextureFromSurface(gRenderer, textSurface);
+  if (mTexture == NULL)
+  {
+    std::printf("Unable to create texture from rendered text: %s\n", SDL_GetError());
+    return false;
+  }
+
+  mWidth = textSurface->w;
+  mHeight = textSurface->h;
+
+  SDL_FreeSurface(textSurface);
 
   return true;
 }
@@ -132,6 +162,18 @@ bool init()
     return false;
   }
 
+  if ((IMG_Init(IMG_INIT_PNG) & IMG_INIT_PNG) != IMG_INIT_PNG)
+  {
+    std::printf("SDL_image could not be initialized: %s\n", IMG_GetError());
+    return false;
+  }
+
+  if (TTF_Init() != 0)
+  {
+    std::printf("SDL_ttf could not be initialized: %s\n", TTF_GetError());
+    return false;
+  }
+
   gWindow = SDL_CreateWindow("SDL Tutorial", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, SCREEN_WIDTH, SCREEN_HEIGHT, SDL_WINDOW_SHOWN);
   if (gWindow == NULL)
   {
@@ -151,7 +193,15 @@ bool init()
 
 bool loadMedia()
 {
-  if (!gArrowTexture.loadFromFile("resources/arrow.png"))
+  gFont = TTF_OpenFont("resources/lazy.ttf", 28);
+  if (gFont == NULL)
+  {
+    printf("Could not load 'lazy' font: %s\n", TTF_GetError());
+    return false;
+  }
+
+  SDL_Color textColor = {0, 0, 0};
+  if (!gTextTexture.loadFromRenderedText("The quick brown fox jumps over the lazy dog", textColor))
     return false;
 
   return true;
@@ -159,14 +209,18 @@ bool loadMedia()
 
 void close()
 {
-  gArrowTexture.free();
+  gTextTexture.free();
+
+  TTF_CloseFont(gFont);
+  gFont = NULL;
 
   SDL_DestroyRenderer(gRenderer);
-  SDL_DestroyWindow(gWindow);
-
-  gWindow = NULL;
   gRenderer = NULL;
 
+  SDL_DestroyWindow(gWindow);
+  gWindow = NULL;
+
+  TTF_Quit();
   IMG_Quit();
   SDL_Quit();
 }
@@ -179,20 +233,15 @@ int main(int argc, char *argv[])
     returnCode = 1;
   else
   {
-    double degrees = 0;
-    SDL_RendererFlip flipType = SDL_FLIP_NONE;
+    SDL_SetRenderDrawColor(gRenderer, 0xFF, 0xFF, 0xFF, 0xFF);
+    SDL_RenderClear(gRenderer);
+
+    gTextTexture.render((SCREEN_WIDTH - gTextTexture.getWidth()) / 2, (SCREEN_HEIGHT - gTextTexture.getHeight()) / 2);
+
+    SDL_RenderPresent(gRenderer);
 
     while (true)
     {
-      SDL_SetRenderDrawColor(gRenderer, 0xFF, 0xFF, 0xFF, 0xFF);
-      SDL_RenderClear(gRenderer);
-
-      gArrowTexture.render(
-        (SCREEN_WIDTH - gArrowTexture.getWidth()) / 2,
-        (SCREEN_HEIGHT - gArrowTexture.getHeight()) / 2,
-        NULL, degrees, NULL, flipType);
-
-      SDL_RenderPresent(gRenderer);
 
       SDL_Event e;
       if (!SDL_WaitEvent(&e))
@@ -203,27 +252,6 @@ int main(int argc, char *argv[])
       }
       else if (e.type == SDL_QUIT) {
         break;
-      }
-      else if (e.type == SDL_KEYDOWN)
-      {
-        switch (e.key.keysym.sym)
-        {
-        case SDLK_a:
-          degrees -= 60;
-          break;
-        case SDLK_d:
-          degrees += 60;
-          break;
-        case SDLK_q:
-          flipType = SDL_FLIP_HORIZONTAL;
-          break;
-        case SDLK_w:
-          flipType = SDL_FLIP_NONE;
-          break;
-        case SDLK_e:
-          flipType = SDL_FLIP_VERTICAL;
-          break;
-        }
       }
     }
   }
