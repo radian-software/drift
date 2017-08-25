@@ -64,6 +64,12 @@ First, you will need to build each of the SDL dependencies:
     $ make sdl-image
     $ make sdl-ttf
 
+Note that the build system used by SDL is shockingly poorly designed,
+so in the case of an error you might have to delete the entire
+submodule and re-clone it. It's actually possible for a directory
+identical to the upstream to fail to build under all circumstances, if
+some mtimes have been changed by a checkout.
+
 Then you can build and run the project:
 
     $ make
