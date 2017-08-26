@@ -2,11 +2,8 @@
 run: out/main
 	out/main
 
-out/main: src/main.cpp scripts/compile-flags.zsh out
-	g++ -o out/main src/main.cpp $(shell scripts/compile-flags.zsh)
-
-out:
-	mkdir -p out
+.PHONY: bin
+bin: out/main
 
 .PHONY: cdb
 cdb: scripts/compile-flags.zsh
@@ -23,3 +20,9 @@ sdl-image:
 .PHONY: sdl-ttf
 sdl-ttf:
 	scripts/build-sdl-ttf.zsh
+
+out:
+	mkdir -p out
+
+out/main: src/main.cpp scripts/compile-flags.zsh $(shell find local) out
+	g++ -o out/main src/main.cpp $(shell scripts/compile-flags.zsh)
