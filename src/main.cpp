@@ -200,7 +200,7 @@ bool loadMedia()
     return false;
   }
 
-  SDL_Color textColor = {0, 0, 0};
+  SDL_Color textColor = {0, 0, 0, 0};
   if (!gTextTexture.loadFromRenderedText("The quick brown fox jumps over the lazy dog", textColor))
     return false;
 
@@ -225,7 +225,7 @@ void close()
   SDL_Quit();
 }
 
-int main(int argc, char *argv[])
+int main(int, char *[])
 {
   int returnCode = 0;
 
