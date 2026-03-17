@@ -1,5 +1,7 @@
 **drift**: experiments in the rugged land of C++ game development.
 
+(Note: heavily unfinished.)
+
 ## System dependencies
 
 * [Git](https://git-scm.com/) (to obtain the code)
